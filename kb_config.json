@@ -1,0 +1,45 @@
+{
+  "accounts": [
+    {
+      "name": "Старцев",
+      "enabled": true,
+      "username": "i.startsev",
+      "password": "aT=9_mjU",
+      "profile": "kb_startsev"
+    }
+  ],
+  "steps_accounts": [
+    {"name": "Якушкин Максим",   "surname": "Якушкин",   "email": "ykushkinmax@gmail.com",       "password": "4706Ban010van0",   "profile": "steps_yakushkin"},
+    {"name": "Алексеев Андрей",  "surname": "Алексеев",  "email": "alekseevandrey404@gmail.com", "password": "2vfGcfzPvA37xFF",  "profile": "steps_alekseev"},
+    {"name": "Сороко Софья",     "surname": "Сороко",    "email": "sofiyasoroko@gmail.com",      "password": "14Aprel_2010",     "profile": "steps_soroko"},
+    {"name": "Гурьева Виктория", "surname": "Гурьева",   "email": "viktoriagureva18@gmail.com",  "password": "kHTSWCRPCgBIpBP",  "profile": "steps_gureva"},
+    {"name": "Чуканов Матвей",   "surname": "Чуканов",   "email": "Chukanov2010.09@mail.ru",     "password": "Htt8E6yo-YBi-5d",  "profile": "steps_chukanov"},
+    {"name": "Ястребова Диана",  "surname": "Ястребова", "email": "dianadunaeva753@gmail.com",   "password": "IXUmFc_s2WYxPZ5",  "profile": "steps_yastrebova"},
+    {"name": "Крупий Артем",     "surname": "Крупий",    "email": "artzgrief8@gmail.com",        "password": "GHcsIXtsR5YKJwM",  "profile": "steps_krupiy"},
+    {"name": "Советов Даниил",   "surname": "Советов",   "email": "rekrutov07@mail.ru",          "password": "cKfxf6YPZrVjBbl",  "profile": "steps_sovetov"},
+    {"name": "Рычев Александр",  "surname": "Рычев",     "email": "amrychev@gmail.com",          "password": "4zcCAo0F9ze3Om4",  "profile": "steps_rychev"},
+    {"name": "Рулев Егор",       "surname": "Рулев",     "email": "egorchick66@gmail.com",       "password": "Egor20091606",     "profile": "steps_rulev"}
+  ],
+  "kb": {
+    "kb_url": "https://kb.mob-edu.ru/",
+    "headless": false,
+    "keep_open": true,
+    "humanize": true,
+    "window_mode": "full",
+    "debug_port_base": 9222,
+    "conferences_timeout": 15.0,
+    "keepalive_interval": 180,
+    "keepalive_focus": true,
+    "watch_after": true,
+    "browser_binary": "",
+    "profiles_dir": "%LOCALAPPDATA%/LeaderIdMultiLogin/profiles"
+  },
+  "steps": {
+    "steps_url": "https://steps.2035.university/account/verify-code?context=kb-2026",
+    "keep_open": false,
+    "window_mode": "right",
+    "code_timeout": 30.0,
+    "login_timeout": 180,
+    "profiles_dir": "%LOCALAPPDATA%/LeaderIdMultiLogin/profiles"
+  }
+}

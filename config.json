@@ -1,0 +1,116 @@
+{
+  "accounts": [
+    {
+      "name": "Якушкин Максим",
+      "enabled": true,
+      "email": "ykushkinmax@gmail.com",
+      "password": "4706Ban010van0",
+      "code": "",
+      "profile": "steps_yakushkin"
+    },
+    {
+      "name": "Алексеев Андрей",
+      "enabled": true,
+      "email": "alekseevandrey404@gmail.com",
+      "password": "2vfGcfzPvA37xFF",
+      "code": "",
+      "profile": "steps_alekseev"
+    },
+    {
+      "name": "Сороко Софья",
+      "enabled": true,
+      "email": "sofiyasoroko@gmail.com",
+      "password": "14Aprel_2010",
+      "code": "",
+      "profile": "steps_soroko"
+    },
+    {
+      "name": "Гурьева Виктория",
+      "enabled": true,
+      "email": "viktoriagureva18@gmail.com",
+      "password": "kHTSWCRPCgBIpBP",
+      "code": "",
+      "profile": "steps_gureva"
+    },
+    {
+      "name": "Чуканов Матвей",
+      "enabled": true,
+      "email": "Chukanov2010.09@mail.ru",
+      "password": "Htt8E6yo-YBi-5d",
+      "code": "",
+      "profile": "steps_chukanov"
+    },
+    {
+      "name": "Ястребова Диана",
+      "enabled": true,
+      "email": "dianadunaeva753@gmail.com",
+      "password": "IXUmFc_s2WYxPZ5",
+      "code": "",
+      "profile": "steps_yastrebova"
+    },
+    {
+      "name": "Крупий Артем",
+      "enabled": true,
+      "email": "artzgrief8@gmail.com",
+      "password": "GHcsIXtsR5YKJwM",
+      "code": "",
+      "profile": "steps_krupiy"
+    },
+    {
+      "name": "Советов Даниил",
+      "enabled": true,
+      "email": "rekrutov07@mail.ru",
+      "password": "cKfxf6YPZrVjBbl",
+      "code": "",
+      "profile": "steps_sovetov"
+    },
+    {
+      "name": "Рычев Александр",
+      "enabled": true,
+      "email": "amrychev@gmail.com",
+      "password": "4zcCAo0F9ze3Om4",
+      "code": "",
+      "profile": "steps_rychev"
+    },
+    {
+      "name": "Рулев Егор",
+      "enabled": true,
+      "email": "egorchick66@gmail.com",
+      "password": "Egor20091606",
+      "code": "",
+      "profile": "steps_rulev"
+    },
+    {
+      "name": "Старцев Иван",
+      "enabled": false,
+      "email": "denfox3105@gmail.com",
+      "password": "Ltytxrf_31",
+      "code": "",
+      "profile": "kb_startsev"
+    }
+  ],
+
+  "steps": {
+    "steps_url": "https://steps.2035.university/account/verify-code?context=kb-2026",
+    "headless": false,
+    "keep_open": false,
+    "humanize": true,
+
+    "typing_delay": 0.055,
+    "typing_jitter": 0.04,
+    "action_pause_min": 0.15,
+    "action_pause_max": 0.5,
+
+    "refresh_before_login": 2,
+    "refresh_delay": 2.0,
+
+    "start_timeout": 180,
+    "login_timeout": 180,
+    "captcha_timeout": 300,
+    "page_load_timeout": 90,
+
+    "browser_binary": "",
+    "driver_path": "",
+    "profiles_dir": "%LOCALAPPDATA%/LeaderIdMultiLogin/profiles"
+  }
+}
