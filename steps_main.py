@@ -1,25 +1,5 @@
 from __future__ import annotations
 
-"""
-steps_main.py — только коды учеников со steps.2035.university.
-
-Что делает:
-  1. Читает аккаунты из config.json (accounts).
-  2. Для каждого аккаунта по очереди:
-       - запускает Chrome с его постоянным профилем;
-       - при необходимости логинится через Leader-ID (капча — вручную);
-       - открывает https://steps.2035.university/account/verify-code?context=kb-2026;
-       - читает код вида XX-XX-XX;
-       - закрывает браузер.
-  3. Печатает итоговую таблицу и сохраняет её в codes.json.
-
-Запуск:
-    python steps_main.py                 # все включённые аккаунты
-    python steps_main.py --only Якушкин  # один аккаунт (по ФИО/email)
-    python steps_main.py --list          # показать аккаунты
-    python steps_main.py --keep-open     # не закрывать браузеры
-    python steps_main.py --timeout 180   # таймаут на аккаунт, сек.
-"""
 
 import argparse
 import json

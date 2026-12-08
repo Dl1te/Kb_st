@@ -1,15 +1,5 @@
 from __future__ import annotations
 
-"""
-st_code.py — вход на steps.2035.university + чтение кода ученика.
-
-Отличия от старой версии:
-  * Chrome запускается отдельным процессом (DETACHED_PROCESS),
-    Selenium подключается через --remote-debugging-port.
-  * get_student_code имеет общий таймаут (timeout, по умолчанию 120 сек).
-  * Каждый переход URL логируется — видно, на чём зависает.
-  * Чтение кода из <p class="verify-code">76-12-68</p>.
-"""
 
 import json
 import os
@@ -102,8 +92,8 @@ DEFAULTS = {
     "captcha_timeout": 180,
     "page_load_timeout": 60,
     "code_timeout": 20.0,
-    "total_timeout": 120.0,     # ← новый общий таймаут
-    "keep_open": False,          # ← по умолчанию закрывать steps-браузер
+    "total_timeout": 120.0,
+    "keep_open": False,
     "window_mode": "right",
     "browser_binary": "",
     "profiles_dir": "%LOCALAPPDATA%/LeaderIdMultiLogin/profiles",
@@ -114,7 +104,6 @@ class SessionLost(RuntimeError):
     pass
 
 
-# ---------- Профиль ----------
 
 def _profile_process_ids(profile: Path) -> list[int]:
     if os.name != "nt":
@@ -170,7 +159,6 @@ def prepare_profile(account: Account) -> None:
 
 
 def _kill_profile_chrome(profile: Path, wait: float = 4.0) -> None:
-    """Добивает оставшиеся процессы Chrome этого профиля."""
     pids = _profile_process_ids(profile)
     if not pids:
         return
@@ -188,7 +176,6 @@ def _kill_profile_chrome(profile: Path, wait: float = 4.0) -> None:
 
 
 def _close_browser(driver, account: Account) -> None:
-    """Закрывает браузер steps и добивает detached-процессы профиля."""
     try:
         driver.quit()
     except Exception:
@@ -197,7 +184,6 @@ def _close_browser(driver, account: Account) -> None:
     _kill_profile_chrome(account.profile)
 
 
-# ---------- Окно ----------
 
 def set_window_mode(driver, mode: str = "right") -> None:
     mode = (mode or "right").strip().lower()
@@ -220,7 +206,6 @@ def set_window_mode(driver, mode: str = "right") -> None:
         pass
 
 
-# ---------- Запуск Chrome ----------
 
 def _find_chrome(cfg: dict) -> str:
     custom = str(cfg.get("browser_binary") or "").strip()
@@ -303,7 +288,6 @@ def _attach(profile: Path, chrome_binary: str, port: int):
     return webdriver.Chrome(options=options)
 
 
-# ---------- Человекоподобные действия ----------
 
 def _human_enabled(cfg) -> bool:
     return bool((cfg or {}).get("humanize", True))
@@ -340,7 +324,6 @@ def human_click(driver, element, cfg=None) -> None:
             driver.execute_script("arguments[0].click();", element)
 
 
-# ---------- Поля ----------
 
 def _fill_field(driver, element, value: str, cfg) -> bool:
     try:
@@ -358,7 +341,6 @@ def _fill_field(driver, element, value: str, cfg) -> bool:
         return False
 
 
-# ---------- Login ----------
 
 def _norm(text) -> str:
     return " ".join(str(text or "").split())
@@ -372,7 +354,6 @@ def _is_verify_page(driver) -> bool:
 
 
 def _extract_code(text: str) -> str | None:
-    """Достаёт код подтверждения вида 12-34-56 из текста."""
     text = _norm(text)
     if not text:
         return None
@@ -412,7 +393,6 @@ def _find_code_input(driver):
 
 
 def _page_problem(driver) -> str | None:
-    """Возвращает описание проблемы на странице (нет прав / ошибка кода)."""
     try:
         text = (driver.find_element(By.TAG_NAME, "body").text or "").lower()
     except WebDriverException:
@@ -575,7 +555,6 @@ def _notify_captcha() -> None:
 def _handle_leader_login(
     driver, account: Account, cfg: dict, deadline: float
 ) -> bool:
-    """Заполняет форму Leader-ID и ждёт капчу/переход."""
     try:
         email_field = next(
             (
@@ -763,7 +742,6 @@ def _login_flow(driver, account: Account, cfg: dict, deadline: float) -> bool:
             if "leader-id.ru" in url or "sso.2035.university" in url:
                 deadline = max(deadline, time.time() + login_timeout)
 
-        # 1) Страница кода.
         if _is_verify_page(driver):
             code = _find_code_text(driver)
             if code:
@@ -774,13 +752,11 @@ def _login_flow(driver, account: Account, cfg: dict, deadline: float) -> bool:
                 log(account.name, f"ОШИБКА: {problem}")
                 return False
 
-        # 2) Нет прав / ошибка платформы.
         problem = _page_problem(driver)
         if problem:
             log(account.name, f"ОШИБКА: {problem}")
             return False
 
-        # 3) Форма Leader-ID.
         if _login_form_present(driver):
             if not leader_started:
                 leader_started = True
@@ -791,27 +767,23 @@ def _login_flow(driver, account: Account, cfg: dict, deadline: float) -> bool:
             time.sleep(0.5)
             continue
 
-        # 4) Согласие OAuth на Leader-ID.
         if "leader-id.ru/oauth/authorize" in url:
             if _click_consent(driver, cfg, consent_urls):
                 deadline = max(deadline, time.time() + login_timeout)
             time.sleep(0.5)
             continue
 
-        # 5) SSO 2035 / страницы согласия.
         if "2035.university" in url and "steps.2035.university" not in url:
             if _click_consent(driver, cfg, consent_urls):
                 deadline = max(deadline, time.time() + login_timeout)
             time.sleep(0.5)
             continue
 
-        # 6) Кнопка «Войти через ...».
         if _click_login_through(driver, cfg):
             deadline = max(deadline, time.time() + login_timeout)
             time.sleep(1.0)
             continue
 
-        # 7) Если после входа выкинуло на главную steps — ещё раз на целевую.
         if (
             not reentered
             and steps_since
@@ -875,7 +847,6 @@ def _save_debug(driver, account: Account) -> None:
         pass
 
 
-# ---------- Публичный API ----------
 
 def resolve_profile_path(cfg: dict, name: str) -> Path:
     raw = os.environ.get("MAXIMUM_PROFILES_DIR", "").strip()
@@ -898,7 +869,6 @@ def load_config(path: Path) -> dict:
 
 
 def parse_accounts(cfg: dict, include_disabled: bool = False) -> list[Account]:
-    """Читает accounts из config.json и собирает Account с путями профилей."""
     raw_accounts = cfg.get("accounts") or []
     if not isinstance(raw_accounts, list):
         raise SystemExit("Поле accounts в config.json должно быть массивом.")
@@ -937,11 +907,6 @@ def parse_accounts(cfg: dict, include_disabled: bool = False) -> list[Account]:
 
 
 def get_student_code(account: Account, cfg: dict, timeout: float | None = None) -> str | None:
-    """Полный цикл: запуск Chrome → вход на steps → чтение кода.
-
-    Общий таймаут (timeout, по умолчанию cfg['total_timeout']) — по истечении
-    возвращает None и закрывает браузер.
-    """
     timeout = float(timeout or cfg.get("total_timeout") or 120.0)
     deadline = time.time() + timeout
     driver = None

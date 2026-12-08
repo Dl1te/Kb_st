@@ -1,21 +1,5 @@
 from __future__ import annotations
 
-"""
-Чтение учеников и ввод кодов на странице занятия kb.mob-edu.ru.
-
-Что делает:
-  1. Переходит на вкладку «Ученики» (button.Tabs_active / Tabs_item с текстом «Ученики»).
-  2. Читает всех учеников: ФИО из DetailsParticipants_name.
-  3. Для каждого ученика вводит код в поле CodeInput / input[name="code"],
-     которое изначально disabled — сначала включает его через JS, затем
-     вводит код посимвольно (human_type).
-
-Публичные функции:
-    open_students_tab(driver, cfg=None) -> bool
-    read_students(driver) -> list[dict]
-    fill_student_code(driver, student, code, cfg=None) -> bool
-    process_students(driver, codes, cfg=None) -> list[dict]
-"""
 
 import json
 import time
@@ -27,15 +11,12 @@ from selenium.common.exceptions import (
     WebDriverException,
 )
 
-# Кнопка вкладки «Ученики» — ищем по тексту, т.к. классы CSS Modules меняются.
 TAB_BUTTON_SELECTOR = "button.Tabs_item__nb8WB, button[class*='Tabs_item']"
 TAB_ACTIVE_CLASS_MARKER = "Tabs_active"
 TAB_LABEL_SELECTOR = "span[class*='Tabs_label']"
 
-# Карточка ученика.
 STUDENT_NAME_SELECTOR = "[class*='DetailsParticipants_name']"
 
-# Поле ввода кода ученика.
 CODE_INPUT_SELECTORS = (
     'input[name="code"][title="Код ученика"]',
     'input[name="code"]',
@@ -43,7 +24,6 @@ CODE_INPUT_SELECTORS = (
     '[class*="CodeInput"] input',
 )
 
-# Маркер «код уже введён» — если поле не disabled и value не пуст, повторно не вводим.
 CODE_FILLED_ATTR = "data-mx-code-filled"
 
 
@@ -52,7 +32,6 @@ def _normalize(value: Any) -> str:
 
 
 def _human_click(driver, element, cfg=None):
-    """Мягкий клик: Selenium click, при перехвате — JS."""
     try:
         driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", element)
     except WebDriverException:
@@ -68,21 +47,17 @@ def _human_click(driver, element, cfg=None):
 
 
 def _human_type(driver, element, text: str, cfg=None):
-    """Посимвольный ввод. Если есть human_type из kb_login — используем его."""
     try:
         import kb_login
         kb_login.human_type(driver, element, text, cfg)
     except Exception:
-        # Fallback: простой посимвольный ввод с паузами.
         for ch in text:
             element.send_keys(ch)
             time.sleep(0.06)
 
 
-# ---------- Вкладка «Ученики» ----------
 
 def find_students_tab(driver):
-    """Ищет кнопку вкладки «Ученики» по тексту label."""
     try:
         buttons = driver.find_elements(
             "css selector", TAB_BUTTON_SELECTOR
@@ -104,7 +79,6 @@ def find_students_tab(driver):
 
 
 def open_students_tab(driver, cfg=None) -> bool:
-    """Открывает вкладку «Ученики», если ещё не активна."""
     btn = find_students_tab(driver)
     if btn is None:
         return False
@@ -119,7 +93,6 @@ def open_students_tab(driver, cfg=None) -> bool:
     if not _human_click(driver, btn, cfg):
         return False
 
-    # Ждём появления карточек учеников.
     deadline = time.time() + 10.0
     while time.time() < deadline:
         try:
@@ -131,10 +104,8 @@ def open_students_tab(driver, cfg=None) -> bool:
     return False
 
 
-# ---------- Ученики ----------
 
 def read_students(driver) -> list[dict[str, Any]]:
-    """Возвращает список учеников: имя + ссылка на элемент строки."""
     try:
         nodes = driver.find_elements("css selector", STUDENT_NAME_SELECTOR)
     except WebDriverException:
@@ -148,7 +119,6 @@ def read_students(driver) -> list[dict[str, Any]]:
             name = _normalize(node.text)
             if not name:
                 continue
-            # Попытаемся найти контейнер строки ученика (для поиска поля кода).
             container = node
             try:
                 container = node.find_element(
@@ -180,7 +150,6 @@ def read_students(driver) -> list[dict[str, Any]]:
 
 
 def _find_code_input(driver, student: dict):
-    """Ищет поле кода именно этого ученика."""
     container = student.get("container")
     if container is not None:
         for sel in CODE_INPUT_SELECTORS:
@@ -189,10 +158,8 @@ def _find_code_input(driver, student: dict):
                 if found:
                     return found[0]
             except WebDriverException:
-                # Строка могла перерисоваться — контейнер устарел.
                 break
 
-    # Fallback: ищем input в строке, текст которой начинается с ФИО.
     name = _normalize(student.get("name"))
     if name:
         try:
@@ -213,7 +180,6 @@ def _find_code_input(driver, student: dict):
         except WebDriverException:
             pass
 
-    # Последний шанс — первое поле на странице.
     for sel in CODE_INPUT_SELECTORS:
         try:
             found = driver.find_elements("css selector", sel)
@@ -225,7 +191,6 @@ def _find_code_input(driver, student: dict):
 
 
 def _enable_code_input(driver, element) -> None:
-    """Снимает disabled у поля кода через JS и фокусирует его."""
     try:
         driver.execute_script(
             """
@@ -266,7 +231,6 @@ def _clear_code_input(driver, element) -> None:
 
 
 def read_presence(driver, student: dict) -> str | None:
-    """Возвращает текст присутствия («Да»/«Нет») в строке ученика."""
     name = _normalize(student.get("name"))
     try:
         rows = driver.find_elements(
@@ -303,7 +267,6 @@ def _digits(value: Any) -> str:
     return "".join(ch for ch in str(value or "") if ch.isdigit())
 
 
-# Перехват ответа API верификации кода, чтобы точно знать результат.
 _API_WATCH_JS = """
 if (!window.__mxVerifyLog) {
   window.__mxVerifyLog = [];
@@ -369,13 +332,6 @@ def _mark_filled(driver, student: dict, code: str) -> None:
 
 
 def fill_student_code(driver, student: dict, code: str, cfg=None) -> bool:
-    """Вводит код в поле ученика «якобы вручную».
-
-    Поле на платформе может быть disabled (например, присутствие уже стоит).
-    Снимаем disabled через JS, вводим код; платформа сама отправляет его на
-    верификацию после 6-й цифры. Успех определяем по ответу API
-    `/verification-code` (`verification-success: true`).
-    """
     if not code:
         return False
 
@@ -390,7 +346,6 @@ def fill_student_code(driver, student: dict, code: str, cfg=None) -> bool:
     except WebDriverException:
         pass
 
-    # Если уже введён этот же код — не дублируем.
     try:
         if element.get_attribute(CODE_FILLED_ATTR) == code:
             return True
@@ -405,7 +360,6 @@ def fill_student_code(driver, student: dict, code: str, cfg=None) -> bool:
     time.sleep(0.1)
     _human_type(driver, element, code, cfg)
 
-    # Ждём ответ сервера на верификацию кода.
     verified: bool | None = None
     deadline = time.time() + 8.0
     while time.time() < deadline:
@@ -427,11 +381,9 @@ def fill_student_code(driver, student: dict, code: str, cfg=None) -> bool:
     if verified is False:
         return False
 
-    # Ответа API не дождались — проверяем значение в поле.
     try:
         value = element.get_attribute("value") or ""
     except (StaleElementReferenceException, WebDriverException):
-        # Строка перерисовалась — обычно это признак успешной верификации.
         _mark_filled(driver, student, code)
         return True
     if _digits(value) == _digits(code):
@@ -440,7 +392,6 @@ def fill_student_code(driver, student: dict, code: str, cfg=None) -> bool:
     return False
 
 
-# ---------- Пакетная обработка ----------
 
 def process_students(
     driver,
@@ -448,11 +399,6 @@ def process_students(
     cfg=None,
     logger=None,
 ) -> list[dict[str, Any]]:
-    """Открывает вкладку «Ученики», читает всех и вводит коды.
-
-    codes — словарь {ФИО: код}. Если для ученика кода нет — пропускаем.
-    Возвращает отчёт: [{name, code, filled, error}].
-    """
     def _log(msg: str) -> None:
         if logger is not None:
             logger(msg)

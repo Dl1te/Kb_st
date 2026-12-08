@@ -1,24 +1,5 @@
 from __future__ import annotations
 
-"""
-kb_keepalive.py — держит вкладку KB в фокусе и «шевелит» её раз в N секунд,
-чтобы сервер не завершил сессию по неактивности.
-
-Работает через CDP (websocket к Chrome), а не через Selenium-драйвер,
-поэтому может спокойно работать в фоновом потоке параллельно с основным
-сценарием.
-
-Что делает на каждом «пинке»:
-  * Page.bringToFront — активная вкладка KB;
-  * лёгкий скролл вниз-вверх и mousemove — имитация активности;
-  * fetch(location.href) с cookies — реальный запрос к серверу;
-  * поднимает окно Chrome поверх остальных (Windows, SetForegroundWindow).
-
-Публичный API:
-    keepalive = start(port, interval=180, profile=..., logger=...)
-    keepalive.poke()          # выполнить действие сейчас
-    keepalive.stop()
-"""
 
 import ctypes
 import json
@@ -30,11 +11,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 try:
-    import websocket  # websocket-client (ставится вместе с Selenium)
-except Exception:  # pragma: no cover
+    import websocket
+except Exception:
     websocket = None
 
-DEFAULT_INTERVAL = 180.0  # 3 минуты
+DEFAULT_INTERVAL = 180.0
 
 KEEPALIVE_JS = r"""
 (() => {
@@ -60,7 +41,6 @@ KEEPALIVE_JS = r"""
 
 
 class KbKeepAlive:
-    """Фоновый «сторож» вкладки KB."""
 
     def __init__(
         self,
@@ -79,7 +59,6 @@ class KbKeepAlive:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
-    # ---------- Управление ----------
 
     def start(self) -> "KbKeepAlive":
         if self._thread is not None and self._thread.is_alive():
@@ -101,7 +80,6 @@ class KbKeepAlive:
         while not self._stop.wait(self.interval):
             self.poke()
 
-    # ---------- Один «пинок» ----------
 
     def poke(self) -> bool:
         try:
@@ -122,7 +100,6 @@ class KbKeepAlive:
         else:
             print(f"[keepalive] {message}", flush=True)
 
-    # ---------- CDP ----------
 
     def _targets(self) -> list[dict[str, Any]]:
         url = f"http://127.0.0.1:{self.port}/json"
@@ -183,7 +160,6 @@ class KbKeepAlive:
             except Exception:
                 pass
 
-    # ---------- Фокус окна (Windows) ----------
 
     def _focus_window(self) -> bool:
         if sys.platform != "win32":
@@ -241,15 +217,14 @@ class KbKeepAlive:
 
         hwnd = found[0]
         try:
-            user32.AllowSetForegroundWindow(-1)  # ASFW_ANY
-            user32.ShowWindow(hwnd, 9)           # SW_RESTORE
+            user32.AllowSetForegroundWindow(-1)
+            user32.ShowWindow(hwnd, 9)
             user32.BringWindowToTop(hwnd)
             user32.SetForegroundWindow(hwnd)
 
-            # Кратковременно поверх всех и обратно — помогает с фокусом.
             hwnd_topmost = -1
             hwnd_notopmost = -2
-            flags = 0x0001 | 0x0002 | 0x0040  # NOSIZE | NOMOVE | SHOWWINDOW
+            flags = 0x0001 | 0x0002 | 0x0040
             user32.SetWindowPos(hwnd, hwnd_topmost, 0, 0, 0, 0, flags)
             user32.SetWindowPos(hwnd, hwnd_notopmost, 0, 0, 0, 0, flags)
             user32.SetForegroundWindow(hwnd)
@@ -265,7 +240,6 @@ def start(
     profile: str | Path | None = None,
     focus: bool = True,
 ) -> KbKeepAlive:
-    """Создаёт и сразу запускает фоновый сторож."""
     return KbKeepAlive(
         port=port, interval=interval, logger=logger, profile=profile, focus=focus
     ).start()

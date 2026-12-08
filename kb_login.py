@@ -1,23 +1,5 @@
 from __future__ import annotations
 
-"""
-kb_login.py — вход на https://kb.mob-edu.ru/ + поиск ВСЕХ занятий.
-
-Chrome запускается ОТДЕЛЬНЫМ процессом (subprocess.Popen с DETACHED_PROCESS),
-Selenium подключается через --remote-debugging-port. Закрытие Python/скрипта
-НЕ закрывает Chrome.
-
-После успешного входа собираются ВСЕ карточки занятий (ConferenceBase_root)
-с пометкой статуса: active / finished / unknown, и с временем start–end.
-
-Keep-alive: раз в keepalive_interval секунд (по умолчанию 180) вкладка KB
-получает действие (скролл, mousemove, запрос к серверу) и фокус окна,
-чтобы сессия не завершалась. При keep_open=true скрипт остаётся в режиме
-сторожа до Ctrl+C.
-
-Запуск:
-    python kb_login.py
-"""
 
 import json
 import os
@@ -107,7 +89,6 @@ class SessionLost(RuntimeError):
     pass
 
 
-# ---------- Утилиты ----------
 
 def free_port(start: int = 9222) -> int:
     port = start
@@ -203,7 +184,6 @@ def find_chrome_binary(cfg: dict) -> str:
     raise SystemExit("Не найден chrome.exe. Укажите browser_binary в kb_config.json.")
 
 
-# ---------- Запуск Chrome отдельным процессом ----------
 
 def start_chrome_detached(
     account: Account, cfg: dict, chrome_binary: str, debug_port: int
@@ -265,7 +245,6 @@ def attach_driver(
     return driver
 
 
-# ---------- Окно ----------
 
 def set_window_mode(driver: webdriver.Chrome, mode: str = "half") -> None:
     mode = (mode or "half").strip().lower()
@@ -298,7 +277,6 @@ def set_window_mode(driver: webdriver.Chrome, mode: str = "half") -> None:
         pass
 
 
-# ---------- Человекоподобные действия ----------
 
 def _human_enabled(cfg: dict | None) -> bool:
     return bool((cfg or {}).get("humanize", True))
@@ -370,7 +348,6 @@ def human_type(driver, element, text: str, cfg=None) -> None:
             time.sleep(random.uniform(0.08, 0.22))
 
 
-# ---------- Куки ----------
 
 def export_session_cookies(driver, account: Account, *, quiet=False) -> int:
     try:
@@ -415,7 +392,6 @@ def export_session_cookies(driver, account: Account, *, quiet=False) -> int:
     return len(cookies)
 
 
-# ---------- Конфиг ----------
 
 def load_config(path: Path) -> dict:
     if not path.is_file():
@@ -484,7 +460,6 @@ def parse_accounts(cfg: dict) -> list[Account]:
     return accounts
 
 
-# ---------- Поля ----------
 
 def field_value(driver, element) -> str:
     try:
@@ -554,7 +529,6 @@ def fill_field(driver, element, value: str, cfg) -> bool:
     return False
 
 
-# ---------- Скриншоты и DOM ----------
 
 def save_debug_artifacts(driver, account: Account) -> None:
     try:
@@ -648,7 +622,6 @@ def find_submit_button(driver):
     return None
 
 
-# ---------- Форматирование занятий ----------
 
 def _format_status(conf: dict) -> str:
     return {
@@ -703,7 +676,6 @@ def print_conferences_summary(conferences: list[dict]) -> None:
         print(f"          владелец: {conf['owner'] or '—'}")
 
 
-# ---------- Основной вход ----------
 
 def login_flow(driver, account: Account, cfg) -> bool:
     target = str(cfg["kb_url"])
@@ -810,7 +782,6 @@ def login_flow(driver, account: Account, cfg) -> bool:
     return False
 
 
-# ---------- Точка входа ----------
 
 def run() -> int:
     try:

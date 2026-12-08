@@ -1,22 +1,3 @@
-"""kb_watch.py — постоянный «сторож» вкладки KB.
-
-Держит уже открытую страницу kb.mob-edu.ru в фокусе и раз в N секунд
-имитирует активность (скролл, mousemove, запрос к серверу), чтобы сессия
-не завершалась по неактивности.
-
-Отличие от встроенного keep-alive в kb_main.py / kb_login.py:
-этот скрипт можно запустить отдельно и оставить в фоне — он подключается
-к уже работающему Chrome по debug-порту и не мешает основному сценарию.
-
-Запуск:
-    python kb_watch.py                # порт из kb_config.json, интервал 180 с
-    python kb_watch.py --port 9222
-    python kb_watch.py --interval 120
-    python kb_watch.py --no-focus     # не поднимать окно, только активность
-
-Остановка: Ctrl+C.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -71,7 +52,6 @@ def _page_url(port: int) -> str | None:
 
 
 def find_kb_port(preferred: int) -> int | None:
-    """Ищет debug-порт, на котором открыт KB."""
     candidates = [preferred] + [
         preferred + offset for offset in range(1, PORT_SCAN_LIMIT)
     ]
@@ -116,7 +96,6 @@ def main() -> int:
         log("Сначала запустите kb_login.py или kb_main.py (keep_open=true).")
         return 1
 
-    # Профиль нужен, чтобы находить окно Chrome для поднятия на передний план.
     profile = None
     try:
         accounts = kb_login.parse_accounts(cfg)

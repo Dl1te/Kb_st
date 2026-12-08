@@ -1,32 +1,5 @@
 from __future__ import annotations
 
-"""
-kb_main.py — ПОЛНЫЙ скрипт автоматизации.
-
-Шаги:
-  1. Запуск Chrome (KB) на весь экран.
-  2. Вход в KB (логин/пароль из kb_config.json → accounts).
-  3. Чтение ВСЕХ занятий из DOM (ConferenceBase_root).
-  4. Вывод: завершённые — строкой, активные — с номерами.
-  5. Запрос номера занятия в консоли.
-  6. Клик по карточке занятия.
-  7. Вкладка «Ученики» (Tabs_item → «Ученики»).
-  8. Чтение ФИО (DetailsParticipants_name).
-  9. Для каждого ученика:
-       - поиск steps-аккаунта по фамилии (steps_accounts);
-       - st_code.get_student_code(...) → вход на steps → чтение p.verify-code;
-       - kb_participants.fill_student_code(...) → ввод кода посимвольно;
-       - проверка, что код реально попал в поле (input[name="code"].value);
-       - проверка PresenceSelect = «Да».
-  10. Keep-alive: пока скрипт работает (и после, при keep_open=true),
-      вкладка KB раз в keepalive_interval секунд (по умолчанию 180)
-      получает действие: скролл, mousemove, запрос к серверу и фокус окна.
-      Это не даёт сессии завершиться по неактивности.
-      Отключить: "keepalive_focus": false, "watch_after": false.
-
-Запуск:
-    python kb_main.py
-"""
 
 import json
 import os
@@ -63,7 +36,6 @@ def _normalize(value: Any) -> str:
     return " ".join(str(value or "").split())
 
 
-# ---------- Конфиг ----------
 
 def load_raw_config() -> dict:
     if not CONFIG_PATH.is_file():
@@ -94,7 +66,6 @@ def steps_cfg_from_raw(raw: dict) -> dict:
 
 
 def parse_steps_accounts(raw: dict) -> list:
-    """Парсит steps_accounts из kb_config.json."""
     items = raw.get("steps_accounts") or []
     if not isinstance(items, list):
         return []
@@ -124,7 +95,6 @@ def parse_steps_accounts(raw: dict) -> list:
     return accounts
 
 
-# ---------- Занятия ----------
 
 CONF_ROOT_PREFIX = "ConferenceBase_root"
 CONF_NAME_PREFIX = "ConferenceBase_name"
@@ -234,7 +204,6 @@ def open_conference(driver, conf: dict, cfg: dict) -> bool:
     return False
 
 
-# ---------- PresenceSelect ----------
 
 PRESENCE_ROOT_SELECTOR = "[class*='PresenceSelect_root']"
 PRESENCE_LABEL_SELECTOR = "[class*='SelectLabel_label']"
@@ -258,7 +227,6 @@ def check_presence_yes(driver, timeout: float = 5.0) -> bool:
     return False
 
 
-# ---------- Проверка поля кода ученика ----------
 
 CODE_INPUT_SELECTORS = (
     'input[name="code"][title="Код ученика"]',
@@ -279,7 +247,6 @@ def find_code_input(driver):
 
 
 def verify_student_code(driver, expected: str, timeout: float = 5.0) -> bool:
-    """Проверяет, что код реально попал в поле input[name='code']."""
     deadline = time.time() + timeout
     expected_norm = _normalize(expected)
     while time.time() < deadline:
@@ -295,7 +262,6 @@ def verify_student_code(driver, expected: str, timeout: float = 5.0) -> bool:
     return False
 
 
-# ---------- Выбор ----------
 
 def prompt(message: str, default: str = "") -> str:
     try:
@@ -318,7 +284,6 @@ def prompt_choice(valid: set[int], message: str) -> int | None:
         print(f"  Неверный номер «{raw}». Доступно: {sorted(valid)}")
 
 
-# ---------- ФИО → steps ----------
 
 def first_word(fio: str) -> str:
     return _normalize(fio).split(" ")[0].lower() if fio else ""
@@ -339,19 +304,16 @@ def find_steps_account(steps_accounts, fio: str):
     return None
 
 
-# ---------- Основной сценарий ----------
 
 def process_account(driver, kb_account, kb_cfg: dict, steps_accounts, steps_cfg: dict) -> None:
     name = getattr(kb_account, "name", "kb")
 
-    # 1. Вход в KB.
     if not kb_login.login_flow(driver, kb_account, kb_cfg):
         log(name, "Вход в KB не выполнен.")
         return
     log(name, "OK: вход в KB выполнен.")
     kb_login.export_session_cookies(driver, kb_account)
 
-    # 2. Чтение занятий.
     log(name, "Ищу занятия...")
     conferences = wait_conferences(
         driver, timeout=float(kb_cfg.get("conferences_timeout") or 15.0)
@@ -360,7 +322,6 @@ def process_account(driver, kb_account, kb_cfg: dict, steps_accounts, steps_cfg:
         print("Занятий не найдено.")
         return
 
-    # 3. Вывод.
     print("\n" + "=" * 68)
     print("ЗАНЯТИЯ")
     print("=" * 68)
@@ -384,7 +345,6 @@ def process_account(driver, kb_account, kb_cfg: dict, steps_accounts, steps_cfg:
         print("Нет незавершённых занятий.")
         return
 
-    # 4. Запрос номера.
     valid = set(range(1, len(active) + 1))
     num = prompt_choice(valid, f"Введите номер занятия (1–{len(active)}, пусто — выход): ")
     if num is None:
@@ -394,12 +354,10 @@ def process_account(driver, kb_account, kb_cfg: dict, steps_accounts, steps_cfg:
     conf = active[num - 1]
     print(f"\nВыбрано: {conf['name']}")
 
-    # 5. Открыть карточку.
     if not open_conference(driver, conf, kb_cfg):
         return
     log(name, "Занятие открыто. Открываю вкладку «Ученики»...")
 
-    # 6. Вкладка «Ученики».
     if not kb_participants.open_students_tab(driver, kb_cfg):
         log(name, "Не удалось открыть вкладку «Ученики».")
         return
@@ -411,7 +369,6 @@ def process_account(driver, kb_account, kb_cfg: dict, steps_accounts, steps_cfg:
 
     log(name, f"Учеников на занятии: {len(students)}")
 
-    # 7. Обход учеников.
     results: list[dict] = []
     for st in students:
         fio = st["name"]
@@ -441,15 +398,12 @@ def process_account(driver, kb_account, kb_cfg: dict, steps_accounts, steps_cfg:
             })
             continue
 
-        # Ввод кода.
         ok = kb_participants.fill_student_code(driver, st, code, kb_cfg)
         log(name, f"  {'OK' if ok else 'ERR'}: ввод кода ({code})")
 
-        # fill_student_code возвращает True только после подтверждения сервером.
         verified = bool(ok)
         log(name, f"  Проверка кода сервером: {'ДА' if verified else 'НЕТ'}")
 
-        # Проверка PresenceSelect конкретного ученика.
         presence = (
             kb_participants.student_is_present(driver, st) if verified else False
         )
@@ -469,7 +423,6 @@ def process_account(driver, kb_account, kb_cfg: dict, steps_accounts, steps_cfg:
         })
         time.sleep(0.3)
 
-    # 8. Итог.
     print("\n" + "=" * 68)
     print("РЕЗУЛЬТАТ")
     print("=" * 68)
@@ -486,7 +439,6 @@ def process_account(driver, kb_account, kb_cfg: dict, steps_accounts, steps_cfg:
     print("=" * 68)
 
 
-# ---------- Точка входа ----------
 
 def run() -> int:
     try:

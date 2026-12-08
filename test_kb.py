@@ -1,27 +1,5 @@
 from __future__ import annotations
 
-"""
-test_kb.py — проверка всех шагов kb_main.py без флагов.
-
-Все занятия считаются активными (статус завершённости игнорируется).
-Ждём появления карточек занятий до conferences_timeout секунд.
-
-Режимы:
-    login     — только вход в KB.
-    confs     — вход + чтение занятий (ждём появления).
-    students  — вход + выбор занятия + вкладка «Ученики» + чтение ФИО.
-    steps     — отдельно: получить код со steps для указанной фамилии.
-    fill      — вход + выбор занятия + вкладка «Ученики» + ввод кода.
-    all       — всё сразу.
-
-Примеры:
-    python test_kb.py login
-    python test_kb.py confs
-    python test_kb.py students
-    python test_kb.py steps Рулев
-    python test_kb.py fill Рулев
-    python test_kb.py all
-"""
 
 import json
 import os
@@ -43,7 +21,6 @@ CONFIG_PATH = Path(
 
 TIME_RANGE_RE = re.compile(r"(\d{1,2}:\d{2})\s*[–—\-−]\s*(\d{1,2}:\d{2})")
 
-# Запущенные сторожа KB — чтобы после теста оставить сессию живой.
 _KEEPALIVES: list = []
 
 
@@ -55,7 +32,6 @@ def _normalize(v) -> str:
     return " ".join(str(v or "").split())
 
 
-# ---------- Конфиг ----------
 
 def load_raw() -> dict:
     if not CONFIG_PATH.is_file():
@@ -105,7 +81,6 @@ def steps_accounts(raw: dict) -> list:
     return out
 
 
-# ---------- Занятия (все считаются активными) ----------
 
 def find_all_conferences(driver) -> list[dict]:
     try:
@@ -138,7 +113,7 @@ def find_all_conferences(driver) -> list[dict]:
                 "start": start,
                 "end": end,
                 "text": full,
-                "status": "active",  # ВСЕ активны
+                "status": "active",
             })
         except WebDriverException:
             continue
@@ -146,14 +121,12 @@ def find_all_conferences(driver) -> list[dict]:
 
 
 def wait_conferences(driver, timeout: float = 30.0, poll: float = 0.7) -> list[dict]:
-    """Ждёт появления карточек занятий до timeout секунд."""
     deadline = time.time() + timeout
     last = 0
     while time.time() < deadline:
         items = find_all_conferences(driver)
         if items:
             return items
-        # Иногда страница ещё грузится — логируем раз в 3 сек.
         if time.time() - last > 3.0:
             last = time.time()
             log("test", "Жду появления занятий...")
@@ -175,7 +148,6 @@ def find_card(driver, name: str):
     return None
 
 
-# ---------- Presence ----------
 
 def check_presence(driver, student: dict | None = None, timeout: float = 5.0) -> bool:
     if student is not None:
@@ -198,7 +170,6 @@ def check_presence(driver, student: dict | None = None, timeout: float = 5.0) ->
     return False
 
 
-# ---------- Поле кода ----------
 
 def find_code_input(driver):
     for sel in (
@@ -216,7 +187,6 @@ def find_code_input(driver):
 
 
 def verify_code_in_field(driver, student: dict, expected: str, timeout: float = 5.0) -> bool:
-    """Проверяет поле кода именно этого ученика (цифры без разделителей)."""
     deadline = time.time() + timeout
     exp = "".join(ch for ch in expected if ch.isdigit())
     while time.time() < deadline:
@@ -242,7 +212,6 @@ def find_steps_acc(accs, fio: str):
     return None
 
 
-# ---------- Запуск ----------
 
 def launch_kb(raw: dict):
     cfg = kb_cfg(raw)
@@ -290,7 +259,6 @@ def login_kb(driver, acc, cfg) -> bool:
     return True
 
 
-# ---------- Тесты ----------
 
 def test_login(raw: dict) -> bool:
     log("test", "=== login: вход в KB ===")
@@ -407,7 +375,6 @@ def _process_student(driver, cfg, accs, s_cfg, student) -> dict:
     log("test", f"  {fio}: код {code}")
     filled = kb_participants.fill_student_code(driver, student, code, cfg)
     log("test", f"  {fio}: ввод {'OK' if filled else 'ERR'}")
-    # fill_student_code возвращает True только когда сервер подтвердил код.
     verified = filled
     log("test", f"  {fio}: сервер {'ПОДТВЕРДИЛ' if verified else 'НЕ подтвердил'}")
     presence = kb_participants.student_is_present(driver, student) if verified else False
@@ -464,7 +431,6 @@ def test_all(raw: dict) -> bool:
     return all(r["filled"] and r["verified"] and r["presence"] for r in results)
 
 
-# ---------- main ----------
 
 USAGE = """
 Использование: python test_kb.py <режим> [аргумент]
@@ -485,7 +451,6 @@ keep-alive (если keep_open=true и watch_after=true): страница KB
 
 
 def _watch_after_test(raw: dict) -> None:
-    """Оставляет вкладку KB в фокусе после теста (keep_open + watch_after)."""
     if not _KEEPALIVES:
         return
     cfg = kb_cfg(raw)
